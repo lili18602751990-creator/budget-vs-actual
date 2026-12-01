@@ -3,10 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>预算与实际对比看板</title>
+<title>预实对比与报告</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/validate.js"></script>
+<script src="js/finance-import.js"></script>
+<script src="js/assistant.js"></script>
 <script>
 tailwind.config = {
   theme: {
@@ -93,6 +97,7 @@ tailwind.config = {
   }
   .modal-overlay.show .modal-box { transform: scale(1) translateY(0); }
 
+  [id^="sec-"] { scroll-margin-top: 64px; }
   .toast-container {
     position: fixed; top: 20px; right: 20px; z-index: 100;
     display: flex; flex-direction: column; gap: 8px;
@@ -162,43 +167,53 @@ tailwind.config = {
   <!-- Header -->
   <header class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
     <div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">预算与实际对比看板</h1>
-      <p class="text-sm text-gray-500 mt-1">上传费用明细与预算汇总 Excel，自动生成对比分析和专题报告</p>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">预实对比与报告</h1>
+      <p class="text-sm text-gray-500 mt-1">预算执行分析与经营决策助手：先看差异，再定位异常，最后给出可核对的建议</p>
     </div>
-    <div class="flex flex-wrap gap-2">
-      <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-white border border-gray-200 hover:border-primary hover:text-primary cursor-pointer transition shadow-sm">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-        费用明细
-        <input type="file" id="inputExpense" accept=".xlsx,.xls" class="hidden" onchange="handleExpenseUpload(this)">
-      </label>
-      <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-white border border-gray-200 hover:border-primary hover:text-primary cursor-pointer transition shadow-sm">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-        预算汇总
-        <input type="file" id="inputBudget" accept=".xlsx,.xls" class="hidden" onchange="handleBudgetUpload(this)">
-      </label>
-      <button onclick="fillDemo()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition shadow-sm">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
-        示例数据
-      </button>
-      <button onclick="runAnalysis()" id="btnAnalyze" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-blue-600 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+    <button onclick="runAnalysis()" id="btnAnalyze" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-blue-600 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled>
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-        更新看板
+        更新分析
       </button>
-    </div>
   </header>
 
-  <div class="card px-5 py-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-    <div>
-      <div class="text-base font-bold text-gray-900">生成专题报告</div>
-      <p class="text-sm text-gray-500 mt-1">按当前筛选生成预算与实际对比报告，打开后可打印或导出 PDF</p>
+  <nav class="sticky top-0 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-2 mb-5 border-b border-gray-200" style="background:#f0f4f8">
+    <div class="flex gap-2 overflow-x-auto text-sm" id="viewNav">
+      <button type="button" data-nav="import" onclick="switchView('import')" class="shrink-0 px-3 py-1.5 rounded-lg border text-sm bg-primary text-white border-primary">导入数据</button>
+      <button type="button" data-nav="overview" onclick="switchView('overview')" class="shrink-0 px-3 py-1.5 rounded-lg border text-sm bg-white border-gray-200 text-gray-700">执行总览</button>
+      <button type="button" data-nav="anomaly" onclick="switchView('anomaly')" class="shrink-0 px-3 py-1.5 rounded-lg border text-sm bg-white border-gray-200 text-gray-700">异常诊断</button>
+      <button type="button" data-nav="drill" onclick="switchView('drill')" class="shrink-0 px-3 py-1.5 rounded-lg border text-sm bg-white border-gray-200 text-gray-700">下钻分析</button>
+      <button type="button" data-nav="advice" onclick="switchView('advice')" class="shrink-0 px-3 py-1.5 rounded-lg border text-sm bg-white border-gray-200 text-gray-700">经营建议</button>
     </div>
-    <button onclick="generateReport()" id="btnReport" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-base font-semibold text-white bg-primary hover:bg-blue-600 transition shadow-md shrink-0">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-      生成报告
-    </button>
-  </div>
+  </nav>
 
-  <!-- Upload Status Cards -->
+  <section id="sec-import" data-view="import" class="mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+      <div>
+        <h2 class="text-base font-bold text-gray-900">导入数据</h2>
+        <p class="text-xs text-gray-500 mt-0.5">Excel 沿用原模板，CSV 用日期、部门、费用类别、金额、类型</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-white border border-gray-200 hover:border-primary hover:text-primary cursor-pointer transition shadow-sm">
+          费用明细
+          <input type="file" id="inputExpense" accept=".xlsx,.xls" class="hidden" onchange="handleExpenseUpload(this)">
+        </label>
+        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-white border border-gray-200 hover:border-primary hover:text-primary cursor-pointer transition shadow-sm">
+          预算汇总
+          <input type="file" id="inputBudget" accept=".xlsx,.xls" class="hidden" onchange="handleBudgetUpload(this)">
+        </label>
+        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-white border border-gray-200 hover:border-primary hover:text-primary cursor-pointer transition shadow-sm">
+          CSV 导入
+          <input type="file" id="inputCsv" accept=".csv,text/csv" class="hidden" onchange="handleCsvUpload(this)">
+        </label>
+        <button onclick="fillDemo()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition">示例数据</button>
+        <button onclick="resetDemo()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-white border border-gray-200 hover:border-primary hover:text-primary transition">重置示例</button>
+        <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 cursor-pointer transition">
+          金蝶 / 用友导出
+          <input type="file" id="inputFinance" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFinanceUpload(this)">
+        </label>
+      </div>
+    </div>
+    <p class="text-xs text-gray-500 mb-3">金蝶云星空、金蝶 KIS、用友 U8 的凭证引出，或带「预算数」的预算执行表。费用取借方减贷方，科目编码识别 6601、6602、6603、6401，以及旧准则 5501、5401。</p>
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
     <div class="upload-zone p-5 flex items-center gap-4" id="expenseStatus" onclick="document.getElementById('inputExpense').click()">
       <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
@@ -226,14 +241,19 @@ tailwind.config = {
     </div>
   </div>
 
+  <div id="importErrors" class="hidden card p-4 mt-4"></div>
+  </section>
+
   <!-- KPI Cards (hidden until data loaded) -->
+  <section id="sec-overview" data-view="overview" class="hidden">
+  <p class="need-data card px-5 py-8 mb-4 text-sm text-center text-gray-500">还没有可分析的数据。请先在「导入数据」中上传或加载示例。</p>
   <div id="kpiSection" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 hidden">
     <div class="kpi-card p-5 animate-in" style="animation-delay:0ms">
       <div class="flex items-center gap-2 mb-3">
         <div class="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center">
           <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         </div>
-        <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">总报销金额</span>
+        <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">实际支出</span>
       </div>
       <div class="mono text-2xl font-bold text-gray-900" id="kpiActual">—</div>
       <div class="text-xs text-gray-400 mt-1" id="kpiActualSub"></div>
@@ -243,7 +263,7 @@ tailwind.config = {
         <div class="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center">
           <svg class="w-5 h-5 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
         </div>
-        <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">总预算金额</span>
+        <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">预算总额</span>
       </div>
       <div class="mono text-2xl font-bold text-gray-900" id="kpiBudget">—</div>
       <div class="text-xs text-gray-400 mt-1" id="kpiBudgetSub"></div>
@@ -253,7 +273,7 @@ tailwind.config = {
         <div class="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center">
           <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
         </div>
-        <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">剩余额度</span>
+        <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">预算差异</span>
       </div>
       <div class="mono text-2xl font-bold" id="kpiRemaining">—</div>
       <div class="text-xs text-gray-400 mt-1" id="kpiRemainingSub"></div>
@@ -263,21 +283,32 @@ tailwind.config = {
         <div class="w-9 h-9 rounded-lg bg-red-50 flex items-center justify-center">
           <svg class="w-5 h-5 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
         </div>
-        <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">超支部门</span>
+        <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">执行率</span>
       </div>
       <div class="mono text-2xl font-bold text-danger" id="kpiOverBudget">—</div>
       <div class="text-xs text-gray-400 mt-1" id="kpiOverBudgetSub"></div>
     </div>
   </div>
+  </section>
 
   <!-- Analysis Section (hidden until data loaded) -->
-  <div id="analysisSection" class="hidden">
-    <!-- Dimension filters: same card language as the rest of the page -->
-    <div class="card px-5 py-4 mb-5">
+  <div id="analysisSection">
+    <div class="card px-5 py-4 mb-5 hidden" id="filterBar">
+      <div id="filterEmpty" class="hidden mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">当前筛选没有匹配数据。放宽部门、月份或费用大类后再看。</div>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <label class="flex items-center gap-2 text-xs text-gray-500">期间
+        <label class="flex items-center gap-2 text-xs text-gray-500">月份
           <select id="fMonth" onchange="onFilterChange()" class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium"></select>
         </label>
+        <label class="flex items-center gap-2 text-xs text-gray-500">部门
+          <select id="fDept" onchange="onFilterChange()" class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium"></select>
+        </label>
+        <label class="flex items-center gap-2 text-xs text-gray-500">费用大类
+          <select id="fCategory" onchange="onFilterChange()" class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium"></select>
+        </label>
+      </div>
+      <details class="mt-3">
+        <summary class="text-xs text-gray-500 cursor-pointer">更多筛选</summary>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-3 mt-3">
         <label class="flex items-center gap-2 text-xs text-gray-500">年度
           <select id="fYear" onchange="onFilterChange()" class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium"></select>
         </label>
@@ -305,9 +336,6 @@ tailwind.config = {
         <label class="flex items-center gap-2 text-xs text-gray-500">费用性质
           <select id="fNature" onchange="onFilterChange()" class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium"></select>
         </label>
-        <label class="flex items-center gap-2 text-xs text-gray-500">费用大类
-          <select id="fCategory" onchange="onFilterChange()" class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium"></select>
-        </label>
         <label class="flex items-center gap-2 text-xs text-gray-500">归属
           <select id="fAttr" onchange="onFilterChange()" class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium"></select>
         </label>
@@ -324,10 +352,22 @@ tailwind.config = {
             <option value="month-category">月份 × 费用大类</option>
           </select>
         </label>
+        </div>
+      </details>
+    </div>
+
+    <div class="card mb-5 hidden" id="sec-anomaly" data-view="anomaly">
+      <p class="need-data px-5 py-8 text-sm text-center text-gray-500">导入数据后，这里按超支金额列出异常。</p>
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-bold text-gray-800">超支异常</h3>
+        <p class="text-xs text-gray-500 mt-1">按超支金额从高到低排列。点击一行，图表和明细按该部门、费用大类收窄。</p>
       </div>
+      <div id="anomalyList"></div>
     </div>
 
     <!-- Tab Switch -->
+    <div data-view="drill" id="sec-drill" class="hidden">
+    <p class="need-data card px-5 py-8 mb-4 text-sm text-center text-gray-500">导入数据后，可以在这里看图表和明细。</p>
     <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
     <div class="flex items-center gap-1 bg-white rounded-xl p-1.5 shadow-sm w-fit">
       <button class="tab-btn active" data-tab="charts" onclick="switchTab('charts')">
@@ -343,10 +383,6 @@ tailwind.config = {
         </span>
       </button>
     </div>
-    <button onclick="generateReport()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-blue-600 transition shadow-md">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-      生成报告
-    </button>
     </div>
 
     <!-- Charts Panel -->
@@ -407,6 +443,34 @@ tailwind.config = {
         </div>
       </div>
     </div>
+    </div>
+
+    <div class="card px-5 py-4 mt-5 hidden" id="sec-advice" data-view="advice">
+      <p class="need-data mb-4 text-sm text-center text-gray-500">导入数据后，才能根据已算指标生成分析和报告。</p>
+      <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+        <div>
+          <h3 class="font-bold text-gray-800">经营建议</h3>
+          <p class="text-xs text-gray-500 mt-1">分析助手只解释已经算好的指标，写错的数字会标成待核实。专题报告按当前筛选生成，可打印或导出 PDF。</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="runAssistant()" id="btnAssistant" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-gray-900 hover:bg-gray-800 transition shadow-sm">生成分析</button>
+          <button onclick="generateReport()" id="btnReport" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-blue-600 transition shadow-sm">生成报告</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+        <label class="text-xs text-gray-500">接口地址
+          <input id="aiBase" class="mt-1 w-full text-sm px-3 py-2 rounded-lg border border-gray-200" placeholder="https://api.openai.com/v1" onchange="saveAssistantConfig()">
+        </label>
+        <label class="text-xs text-gray-500">模型
+          <input id="aiModel" class="mt-1 w-full text-sm px-3 py-2 rounded-lg border border-gray-200" placeholder="gpt-4o-mini" onchange="saveAssistantConfig()">
+        </label>
+        <label class="text-xs text-gray-500">密钥
+          <input id="aiKey" type="password" autocomplete="off" class="mt-1 w-full text-sm px-3 py-2 rounded-lg border border-gray-200" placeholder="只存在本地" onchange="saveAssistantConfig()">
+        </label>
+      </div>
+      <div id="assistantFacts" class="mt-4 text-sm text-gray-700"></div>
+      <div id="assistantResult" class="mt-3 text-sm"></div>
+    </div>
   </div>
 
   <!-- Empty State (shown when no data) -->
@@ -415,7 +479,7 @@ tailwind.config = {
       <svg class="w-10 h-10 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
     </div>
     <h3 class="text-lg font-bold text-gray-800 mb-2">上传 Excel 文件开始分析</h3>
-    <p class="text-sm text-gray-500 mb-6 max-w-md mx-auto">分别上传「费用明细」和「预算汇总」Excel 文件，系统将自动解析并生成对比看板。也可点击「示例数据」快速体验。</p>
+    <p class="text-sm text-gray-500 mb-6 max-w-md mx-auto">分别上传「费用明细」和「预算汇总」Excel，系统会生成对比结果，并可以继续生成专题报告。也可点击「示例数据」快速体验。</p>
     <button onclick="fillDemo()" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-blue-600 transition shadow-md">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
       加载示例数据
@@ -454,7 +518,11 @@ const S = {
   sortAsc: false,
   barMode: 'dept',
   doughnutMode: 'type',
-  filters: { year: 'all', month: 'all', channel: 'all', shop: 'all', brand: 'all', line: 'all', org: 'all', region: 'all', campaign: 'all', nature: 'all', category: 'all', attr: 'all', grain: 'dept-type' },
+  filters: { year: 'all', month: 'all', channel: 'all', shop: 'all', brand: 'all', line: 'all', org: 'all', dept: 'all', region: 'all', campaign: 'all', nature: 'all', category: 'all', attr: 'all', grain: 'dept-type' },
+  anomalies: [],
+  tableFocus: null,
+  dataOrigin: '',
+  view: 'import',
 };
 
 let chartDoughnut = null;
@@ -588,6 +656,7 @@ async function handleExpenseUpload(input) {
     document.getElementById('expenseStatus').classList.add('loaded');
     document.getElementById('expCheck').classList.remove('hidden');
     showToast('费用明细已解析：' + records.length + ' 条记录');
+    S.dataOrigin = 'excel';
     checkReady();
   } catch (e) {
     showToast('费用明细解析失败：' + e.message, 'error');
@@ -617,6 +686,7 @@ async function handleBudgetUpload(input) {
     document.getElementById('budgetStatus').classList.add('loaded');
     document.getElementById('budCheck').classList.remove('hidden');
     showToast('预算汇总已解析：' + records.length + ' 条预算项');
+    S.dataOrigin = 'excel';
     checkReady();
   } catch (e) {
     showToast('预算汇总解析失败：' + e.message, 'error');
@@ -699,6 +769,7 @@ function confirmSheet() {
 function checkReady() {
   const ready = S.parsedExpense.length > 0 && S.parsedBudget.length > 0;
   document.getElementById('btnAnalyze').disabled = !ready;
+  if (S.dataOrigin !== 'demo') persistUserData();
   if (ready) runAnalysis();
 }
 
@@ -800,6 +871,7 @@ function passDim(item, f, ignoreMonth) {
   if (f.brand !== 'all' && (item.brand || '') !== f.brand) return false;
   if (f.line !== 'all' && (item.line || '') !== f.line) return false;
   if (f.org !== 'all' && (item.org || '未分类') !== f.org) return false;
+  if (f.dept && f.dept !== 'all' && (item.dept || '未分配') !== f.dept) return false;
   if (f.region !== 'all' && (item.region || '') !== f.region) return false;
   if (f.campaign !== 'all' && (item.campaign || '') !== f.campaign) return false;
   if (f.nature !== 'all' && (item.nature || '') !== f.nature) return false;
@@ -948,8 +1020,8 @@ function rollup(rows, keyFn) {
   }
   return Object.values(bag).map(d => ({
     ...d,
-    diff: d.budget - d.actual,
-    rate: d.budget > 0 ? d.actual / d.budget * 100 : (d.actual > 0 ? Infinity : 0),
+    diff: Metrics.budgetDiff(d.budget, d.actual),
+    rate: Metrics.execRate(d.actual, d.budget),
   })).sort((a, b) => b.actual - a.actual);
 }
 
@@ -967,8 +1039,10 @@ function onFilterChange() {
     nature: document.getElementById('fNature').value,
     category: document.getElementById('fCategory').value,
     attr: document.getElementById('fAttr').value,
+    dept: document.getElementById('fDept').value,
     grain: document.getElementById('fGrain').value,
   };
+  S.tableFocus = null;
   runAnalysis({ silent: true });
 }
 
@@ -1034,17 +1108,17 @@ function runAnalysis(opts) {
       runAnalysis.flowCache.set('ly|' + lyKey, lyFlow);
     }
     const revenue = flow.revenue;
-    const feeRate = revenue > 0 ? actual / revenue * 100 : null;
-    const budgetFeeRate = flow.budgetRevenue > 0 ? budget / flow.budgetRevenue * 100 : null;
-    const lyFeeRate = lyFlow.revenue > 0 ? lyActual / lyFlow.revenue * 100 : null;
+    const feeRate = Metrics.feeRate(actual, revenue);
+    const budgetFeeRate = Metrics.feeRate(budget, flow.budgetRevenue);
+    const lyFeeRate = Metrics.feeRate(lyActual, lyFlow.revenue);
     comp.push({
       ...base,
       actual, budget, forecast, ly: lyActual, prev: prevActual, revenue, orders: flow.orders,
-      diff: budget - actual,
-      diffRate: budget > 0 ? (actual - budget) / budget * 100 : null,
-      rate: budget > 0 ? actual / budget * 100 : (actual > 0 ? Infinity : 0),
-      yoy: lyActual > 0 ? (actual - lyActual) / lyActual * 100 : null,
-      mom: prevActual == null ? null : (prevActual > 0 ? (actual - prevActual) / prevActual * 100 : null),
+      diff: Metrics.budgetDiff(budget, actual),
+      diffRate: Metrics.diffRate(actual, budget),
+      rate: Metrics.execRate(actual, budget),
+      yoy: Metrics.changeRate(actual, lyActual),
+      mom: prevActual == null ? null : Metrics.changeRate(actual, prevActual),
       feeRate,
       budgetFeeRate,
       lyFeeRate,
@@ -1054,7 +1128,8 @@ function runAnalysis(opts) {
   }
   S.comparisonData = comp.filter(d => d.actual > 0 || d.budget > 0 || d.ly > 0 || d.forecast > 0);
   const shareBase = S.comparisonData.reduce((s, d) => s + d.actual, 0);
-  S.comparisonData.forEach(d => { d.share = shareBase > 0 ? d.actual / shareBase * 100 : 0; });
+  S.comparisonData.forEach(d => { d.share = Metrics.sharePct(d.actual, shareBase); });
+  S.anomalies = Metrics.rankAnomalies(S.comparisonData);
 
   const deptRows = Object.values(accumulate(mapped, budgets, year, month, 'dept-type', false, true));
   const deptAgg = {};
@@ -1067,8 +1142,8 @@ function runAnalysis(opts) {
   }
   S.deptSummary = Object.values(deptAgg).map(d => ({
     ...d,
-    diff: d.budget - d.actual,
-    rate: d.budget > 0 ? d.actual / d.budget * 100 : (d.actual > 0 ? Infinity : 0),
+    diff: Metrics.budgetDiff(d.budget, d.actual),
+    rate: Metrics.execRate(d.actual, d.budget),
     ly: 0,
   }));
   const deptLy = year == null ? [] : Object.values(accumulate(mapped, budgets, year - 1, month, 'dept-type', false, false));
@@ -1100,7 +1175,7 @@ function runAnalysis(opts) {
     typeBag[t].ly += row.actual;
     catBag[c].ly += row.actual;
   }
-  const withRate = d => ({ ...d, diff: d.budget - d.actual, rate: d.budget > 0 ? d.actual / d.budget * 100 : 0 });
+  const withRate = d => Metrics.withVariance(d, true);
   S.typeSummary = Object.values(typeBag).map(withRate).sort((a, b) => b.actual - a.actual);
   S.categorySummary = Object.values(catBag).map(withRate).sort((a, b) => b.actual - a.actual);
 
@@ -1119,10 +1194,7 @@ function runAnalysis(opts) {
       chCur[c].ly += row.actual;
     }
   }
-  S.channelSummary = Object.values(chCur).map(d => ({
-    ...d, diff: d.budget - d.actual,
-    rate: d.budget > 0 ? d.actual / d.budget * 100 : 0,
-  })).sort((a, b) => b.actual - a.actual);
+  S.channelSummary = Object.values(chCur).map(d => Metrics.withVariance(d, true)).sort((a, b) => b.actual - a.actual);
 
   const orgCur = {};
   for (const d of S.deptSummary) {
@@ -1133,10 +1205,7 @@ function runAnalysis(opts) {
     orgCur[o].forecast += d.forecast || 0;
     orgCur[o].ly += d.ly;
   }
-  S.orgSummary = Object.values(orgCur).map(d => ({
-    ...d, diff: d.budget - d.actual,
-    rate: d.budget > 0 ? d.actual / d.budget * 100 : 0,
-  })).sort((a, b) => b.actual - a.actual);
+  S.orgSummary = Object.values(orgCur).map(d => Metrics.withVariance(d, true)).sort((a, b) => b.actual - a.actual);
 
   const monCur = {};
   const monSrc = accumulate(mapped, budgets, year, null, 'month-category', true, true);
@@ -1155,11 +1224,8 @@ function runAnalysis(opts) {
     if (!monCur[m]) monCur[m] = { month: m, actual: 0, budget: 0, forecast: 0, ly: 0 };
     monCur[m].ly += row.actual;
   }
-  S.monthSummary = Object.values(monCur).map(d => ({
-    ...d,
+  S.monthSummary = Object.values(monCur).map(d => Object.assign(Metrics.withVariance(d, true), {
     label: d.month ? d.month + '月' : '未分月',
-    diff: d.budget - d.actual,
-    rate: d.budget > 0 ? d.actual / d.budget * 100 : 0,
   })).sort((a, b) => Number(a.month) - Number(b.month));
 
   function dimSummary(grain, keyName) {
@@ -1178,11 +1244,7 @@ function runAnalysis(opts) {
         bag[k].ly += row.actual;
       }
     }
-    return Object.values(bag).map(d => ({
-      ...d,
-      diff: d.budget - d.actual,
-      rate: d.budget > 0 ? d.actual / d.budget * 100 : 0,
-    })).sort((a, b) => b.actual - a.actual);
+    return Object.values(bag).map(d => Metrics.withVariance(d, true)).sort((a, b) => b.actual - a.actual);
   }
   S.brandSummary = dimSummary('brand', 'brand');
   S.lineSummary = dimSummary('line', 'line');
@@ -1200,15 +1262,16 @@ function runAnalysis(opts) {
   const totalLy = S.deptSummary.reduce((s, d) => s + d.ly, 0);
   const flow = flowOf(year, month, {});
   const overBudgetDepts = S.deptSummary.filter(d => d.budget > 0 && d.actual > d.budget).length;
-  const feeRate = flow.revenue > 0 ? totalActual / flow.revenue * 100 : null;
-  const budgetFeeRate = flow.budgetRevenue > 0 ? totalBudget / flow.budgetRevenue * 100 : null;
+  const totals = Metrics.kpiFromTotals(totalActual, totalBudget);
+  const feeRate = Metrics.feeRate(totalActual, flow.revenue);
+  const budgetFeeRate = Metrics.feeRate(totalBudget, flow.budgetRevenue);
   S.kpi = {
     totalActual, totalBudget, totalForecast, totalLy, totalRev: flow.revenue,
-    remaining: totalBudget - totalActual,
+    remaining: totals.remaining,
     overBudgetDepts,
-    yoy: totalLy > 0 ? (totalActual - totalLy) / totalLy * 100 : null,
+    yoy: Metrics.changeRate(totalActual, totalLy),
     feeRate, budgetFeeRate,
-    exec: totalBudget > 0 ? totalActual / totalBudget * 100 : 0,
+    exec: totals.exec,
   };
 
   renderDashboard();
@@ -1245,21 +1308,21 @@ function renderKPI() {
   document.getElementById('kpiActualSub').textContent = yearBit + period + (yoy == null ? '' : ' · 同比 ' + pctText(yoy));
 
   document.getElementById('kpiBudget').textContent = '¥' + fmt(totalBudget);
-  document.getElementById('kpiBudgetSub').textContent = '执行率 ' + (exec || 0).toFixed(1) + '%'
-    + (totalForecast > 0 ? ' · 预估 ¥' + fmt(totalForecast) : '');
+  document.getElementById('kpiBudgetSub').textContent = totalForecast > 0 ? '预估 ¥' + fmt(totalForecast) : '当前筛选口径';
 
+  const variance = totalActual - totalBudget;
   const remEl = document.getElementById('kpiRemaining');
-  remEl.textContent = '¥' + fmt(remaining);
-  remEl.className = 'mono text-2xl font-bold ' + (remaining >= 0 ? 'text-success' : 'text-danger');
+  remEl.textContent = (variance > 0 ? '+' : variance < 0 ? '-' : '') + '¥' + fmt(Math.abs(variance));
+  remEl.className = 'mono text-2xl font-bold ' + (variance > 0 ? 'text-danger' : 'text-success');
   const feeBit = feeRate == null ? '' : '费用率 ' + feeRate.toFixed(1) + '%'
     + (budgetFeeRate == null ? '' : ' · 预算 ' + budgetFeeRate.toFixed(1) + '%');
-  document.getElementById('kpiRemainingSub').textContent = remaining >= 0
-    ? (feeBit || '预算内')
-    : '超支 ¥' + fmt(Math.abs(remaining)) + (feeBit ? ' · ' + feeBit : '');
+  document.getElementById('kpiRemainingSub').textContent = (variance > 0 ? '实际高于预算' : variance < 0 ? '实际低于预算' : '与预算持平')
+    + (feeBit ? ' · ' + feeBit : '');
 
-  document.getElementById('kpiOverBudget').textContent = overBudgetDepts;
-  document.getElementById('kpiOverBudgetSub').textContent = '共 ' + S.deptSummary.length + ' 个部门'
-    + (feeRate != null && remaining < 0 ? ' · 费用率 ' + feeRate.toFixed(1) + '%' : '');
+  const execEl = document.getElementById('kpiOverBudget');
+  execEl.textContent = (exec || 0).toFixed(1) + '%';
+  execEl.className = 'mono text-2xl font-bold ' + ((exec || 0) > 100 ? 'text-danger' : 'text-gray-900');
+  document.getElementById('kpiOverBudgetSub').textContent = '超支部门 ' + overBudgetDepts + ' / ' + S.deptSummary.length;
 
   document.getElementById('kpiSection').classList.remove('hidden');
 }
@@ -1307,6 +1370,10 @@ function renderDoughnut() {
       responsive: true,
       maintainAspectRatio: false,
       cutout: '62%',
+      onClick(evt, elements) {
+        if (!elements.length) return;
+        focusDimension(S.doughnutMode, data[elements[0].index].type);
+      },
       plugins: {
         legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, pointStyleWidth: 10, font: { size: 12 } } },
         tooltip: {
@@ -1391,6 +1458,10 @@ function renderBarChart() {
           grid: { display: !horizontal, color: '#f1f5f9' },
           ticks: { font: { size: 11 }, autoSkip: false, callback: horizontal ? nameTick : moneyTick },
         },
+      },
+      onClick(evt, elements) {
+        if (!elements.length) return;
+        focusDimension(S.barMode, labels[elements[0].index]);
       },
       plugins: {
         legend: { position: 'top', labels: { usePointStyle: true, pointStyleWidth: 10, font: { size: 12 }, padding: 16 } },
@@ -1504,6 +1575,10 @@ function renderDetailTable() {
 
   const tbody = document.getElementById('detailBody');
   const data = S.comparisonData.slice();
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td class="px-4 py-8 text-center text-sm text-gray-500" colspan="' + cols.length + '">当前筛选没有匹配数据。</td></tr>';
+    return;
+  }
   data.sort((a, b) => {
     let va = a[S.sortKey], vb = b[S.sortKey];
     if (va == null) va = S.sortAsc ? Infinity : -Infinity;
@@ -1520,7 +1595,9 @@ function renderDetailTable() {
     const over = row.budget > 0 && row.diff < 0;
     const warn = row.budget > 0 && row.rate > 90 && row.rate <= 100;
     const nobudget = row.budget <= 0 && row.actual > 0;
-    const bg = over || nobudget ? 'bg-red-50' : warn ? 'bg-amber-50' : '';
+    const focus = S.tableFocus;
+    const hit = focus && (!focus.dept || row.dept === focus.dept) && (!focus.type || row.type === focus.type) && (!focus.category || row.category === focus.category);
+    const bg = hit ? 'bg-blue-50' : (over || nobudget ? 'bg-red-50' : warn ? 'bg-amber-50' : '');
     let badge;
     if (over) badge = '<span class="inline-flex items-center text-xs font-medium text-red-600 bg-red-100 px-2.5 py-1 rounded-full">超支</span>';
     else if (nobudget) badge = '<span class="inline-flex items-center text-xs font-medium text-red-600 bg-red-100 px-2.5 py-1 rounded-full">无预算</span>';
@@ -1603,6 +1680,7 @@ function syncFilterControls() {
     year: r.year, month: r.month, channel: r.channel, shop: r.shop,
     brand: r.brand, line: r.line, campaign: r.campaign, region: r.region, attr: r.attr,
     org: r.org || S.orgMapping[r.department],
+    dept: r.department || r.dept,
     nature: r.nature, category: r.category, type: r.expenseType,
   }));
   const pick = (key, pred) => {
@@ -1623,6 +1701,7 @@ function syncFilterControls() {
   const brand = document.getElementById('fBrand').value;
   fillSelect('fLine', pick('line', r => (brand === 'all' || r.brand === brand) && (channel === 'all' || r.channel === channel)).sort((a, b) => a.localeCompare(b, 'zh')), S.filters.line, '全部品类');
   fillSelect('fOrg', pick('org').sort((a, b) => a.localeCompare(b, 'zh')), S.filters.org, '全部组织');
+  fillSelect('fDept', pick('dept').sort((a, b) => a.localeCompare(b, 'zh')), S.filters.dept, '全部部门');
   fillSelect('fRegion', orderedValues(pick('region'), REGION_ORDER), S.filters.region, '全部区域');
   fillSelect('fCampaign', orderedValues(pick('campaign'), CAMPAIGN_ORDER), S.filters.campaign, '全部活动');
   const natures = new Set();
@@ -1643,6 +1722,7 @@ function syncFilterControls() {
   S.filters.brand = document.getElementById('fBrand').value;
   S.filters.line = document.getElementById('fLine').value;
   S.filters.org = document.getElementById('fOrg').value;
+  S.filters.dept = document.getElementById('fDept').value;
   S.filters.region = document.getElementById('fRegion').value;
   S.filters.campaign = document.getElementById('fCampaign').value;
   S.filters.nature = document.getElementById('fNature').value;
@@ -1650,16 +1730,118 @@ function syncFilterControls() {
   S.filters.attr = document.getElementById('fAttr').value;
 }
 
+function focusDimension(mode, label) {
+  if (!label || label === '其他') return;
+  S.tableFocus = null;
+  if (mode === 'dept') S.filters.dept = label;
+  else if (mode === 'org') S.filters.org = label;
+  else if (mode === 'channel') S.filters.channel = label;
+  else if (mode === 'month') S.filters.month = String(label).replace('月', '');
+  else if (mode === 'brand') S.filters.brand = label;
+  else if (mode === 'line') S.filters.line = label;
+  else if (mode === 'campaign') S.filters.campaign = label;
+  else if (mode === 'region') S.filters.region = label;
+  else if (mode === 'category') S.filters.category = label;
+  else if (mode === 'attr') S.filters.attr = label;
+  else if (mode === 'type') {
+    const meta = metaOf(label);
+    if (meta.category && meta.category !== '其他') S.filters.category = meta.category;
+    S.tableFocus = { type: label };
+  }
+  switchTab('table');
+  S.view = 'drill';
+  runAnalysis({ silent: true });
+  showToast('已按「' + label + '」筛选明细');
+}
+
+function focusAnomaly(index) {
+  const row = S.anomalies[index];
+  if (!row) return;
+  if (row.dept) S.filters.dept = row.dept;
+  if (row.category) S.filters.category = row.category;
+  if (row.channel) S.filters.channel = row.channel;
+  if (row.month) S.filters.month = String(row.month);
+  if (row.dept) S.filters.grain = 'dept-type';
+  S.tableFocus = { dept: row.dept || '', type: row.type || '', category: row.category || '' };
+  S.view = 'drill';
+  switchTab('table');
+  runAnalysis({ silent: true });
+  const panel = document.getElementById('tablePanel');
+  if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  showToast('已打开这条异常的明细');
+}
+
+function renderAnomalies() {
+  const host = document.getElementById('anomalyList');
+  if (!host) return;
+  const rows = (S.anomalies || []).slice(0, 8);
+  if (!rows.length) {
+    host.innerHTML = '<div class="px-5 py-4 text-sm text-gray-500">当前筛选下没有超支，也没有无预算支出。</div>';
+    return;
+  }
+  host.innerHTML = rows.map((row, index) => {
+    const rate = Number.isFinite(row.rate) ? row.rate.toFixed(1) + '%' : '无预算';
+    return '<button type="button" onclick="focusAnomaly(' + index + ')" class="w-full text-left px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50">'
+      + '<span class="min-w-0"><span class="block text-sm font-medium text-gray-800 truncate">' + escHtml(row.name) + '</span>'
+      + '<span class="block text-xs text-gray-400 mt-0.5">预算 ¥' + fmt(row.budget) + ' · 实际 ¥' + fmt(row.actual) + '</span></span>'
+      + '<span class="text-right shrink-0"><span class="block text-sm font-semibold text-red-600">超支 ¥' + fmt(row.gap) + '</span>'
+      + '<span class="block text-xs text-gray-400">执行率 ' + rate + '</span></span></button>';
+  }).join('');
+}
+
+function renderAssistantFacts() {
+  const host = document.getElementById('assistantFacts');
+  if (!host || !S.kpi) return;
+  const facts = Assistant.buildFacts({ kpi: S.kpi, anomalies: S.anomalies });
+  host.innerHTML = '<div class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">系统计算：预算 ¥' + fmt(facts.totalBudget)
+    + '，实际 ¥' + fmt(facts.totalActual) + '，差额 ¥' + fmt(facts.remaining)
+    + '，执行率 ' + (facts.execRate == null ? '—' : facts.execRate.toFixed(1) + '%')
+    + '。这组数字由程序计算，不是模型结论。</div>';
+}
+
 function renderDashboard() {
   document.getElementById('emptyState').classList.add('hidden');
   syncFilterControls();
   renderKPI();
+  renderAnomalies();
   renderDoughnut();
   renderBarChart();
   renderDetailTable();
+  renderAssistantFacts();
+  const filterEmpty = document.getElementById('filterEmpty');
+  if (filterEmpty) filterEmpty.classList.toggle('hidden', S.comparisonData.length > 0);
   document.getElementById('analysisSection').classList.remove('hidden');
   paintToggle('bar', S.barMode);
   paintToggle('doughnut', S.doughnutMode);
+  if (!S.view || S.view === 'import') S.view = 'overview';
+  switchView(S.view);
+}
+
+function switchView(name) {
+  S.view = name;
+  const ready = S.parsedExpense.length > 0 && S.parsedBudget.length > 0;
+  document.querySelectorAll('[data-view]').forEach(el => {
+    el.classList.toggle('hidden', el.getAttribute('data-view') !== name);
+  });
+  const filterBar = document.getElementById('filterBar');
+  if (filterBar) filterBar.classList.toggle('hidden', name === 'import' || name === 'advice' || !ready);
+  const empty = document.getElementById('emptyState');
+  if (empty) empty.classList.toggle('hidden', !(name === 'import' && !ready));
+  document.querySelectorAll('[data-nav]').forEach(btn => {
+    const on = btn.getAttribute('data-nav') === name;
+    btn.className = 'shrink-0 px-3 py-1.5 rounded-lg border text-sm ' + (on ? 'bg-primary text-white border-primary' : 'bg-white border-gray-200 text-gray-700');
+  });
+  document.querySelectorAll('.need-data').forEach(el => {
+    const panel = el.closest('[data-view]');
+    const show = !ready && panel && panel.getAttribute('data-view') === name;
+    el.classList.toggle('hidden', !show);
+  });
+  if (name === 'drill') {
+    requestAnimationFrame(() => {
+      if (chartBar) chartBar.resize();
+      if (chartDoughnut) chartDoughnut.resize();
+    });
+  }
 }
 
 /* ============================================================
@@ -1928,9 +2110,10 @@ function fillDemo() {
   S.deptMapping = {};
   S.orgMapping = {};
   depts.forEach(d => { S.orgMapping[d.name] = d.org; });
+  S.dataOrigin = 'demo';
   S.filters = {
     year: 'all', month: 'all', channel: 'all', shop: 'all', brand: 'all', line: 'all',
-    org: 'all', region: 'all', campaign: 'all', nature: 'all', category: 'all', attr: 'all',
+    org: 'all', dept: 'all', region: 'all', campaign: 'all', nature: 'all', category: 'all', attr: 'all',
     grain: 'dept-type',
   };
 
@@ -2169,7 +2352,7 @@ function buildReportHtml() {
   }));
   const sample = (document.getElementById('expFileName').textContent || '').indexOf('示例') >= 0;
   const scope = reportScope();
-  const source = '数据来源：预算与实际对比看板，' + escHtml(scope)
+  const source = '数据来源：预实对比与报告，' + escHtml(scope)
     + (sample ? '；示例数据，用于演示口径' : '')
     + '。实际为费用发生额，预估为滚动预测，同期为上一年度同期间，费率为实际除以对应收入。';
   const year = currentYear();
@@ -2249,12 +2432,12 @@ function buildReportHtml() {
     '<div class="cover-inner">'
     + '<div class="cover-year">' + escHtml(year || new Date().getFullYear()) + '</div>'
     + '<div class="cover-meta">'
-    + '<div><b>出品</b>预算与实际对比看板</div>'
+    + '<div><b>出品</b>预实对比与报告</div>'
     + '<div><b>口径</b>' + escHtml(scope) + '</div>'
     + '<div><b>样本</b>费用明细 ' + S.parsedExpense.length + ' 条 · 预算 ' + S.parsedBudget.length + ' 条</div>'
     + '<div><b>发布</b>' + dateText + '</div>'
     + '</div>'
-    + '<h1 class="cover-title">预算与实际<br>对比专题报告</h1>'
+    + '<h1 class="cover-title">预实对比<br>专题报告</h1>'
     + '<p class="cover-sub">差额落到科目、渠道、品牌和活动</p>'
     + '<div class="cover-foot">'
     + '<div><b>01</b><span>执行总览</span></div>'
@@ -2642,8 +2825,8 @@ function buildReportHtml() {
     return '<section class="page' + (p.kind === 'cover' ? ' cover' : '') + '">' + no + p.inner + foot + '</section>';
   }).join('');
 
-  return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>预算与实际对比专题报告</title><style>'
-    + css + '</style></head><body><div class="toolbar"><span>预算与实际对比专题报告</span><button onclick="window.print()">打印 / 导出 PDF</button></div>'
+  return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>预实对比专题报告</title><style>'
+    + css + '</style></head><body><div class="toolbar"><span>预实对比专题报告</span><button onclick="window.print()">打印 / 导出 PDF</button></div>'
     + body + '</body></html>';
 }
 
@@ -2658,6 +2841,275 @@ function escHtml(v) {
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
+function persistUserData() {
+  if (S.dataOrigin === 'demo') return;
+  if (!S.parsedExpense.length || !S.parsedBudget.length) return;
+  try {
+    const text = JSON.stringify({
+      expense: S.parsedExpense,
+      budget: S.parsedBudget,
+      revenue: S.parsedRevenue,
+      deptMapping: S.deptMapping,
+      orgMapping: S.orgMapping,
+      expenseFileName: S.expenseFileName,
+      budgetFileName: S.budgetFileName,
+      origin: S.dataOrigin || 'saved',
+    });
+    if (text.length > 4000000) {
+      showToast('数据量太大，没有写入浏览器本地存储', 'warning');
+      return;
+    }
+    localStorage.setItem('bva-import-v1', text);
+  } catch (e) {
+    showToast('本地保存失败：' + e.message, 'warning');
+  }
+}
+
+function restoreUserData() {
+  try {
+    const raw = localStorage.getItem('bva-import-v1');
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!Array.isArray(data.expense) || !Array.isArray(data.budget) || !data.expense.length || !data.budget.length) return false;
+    S.parsedExpense = data.expense;
+    S.parsedBudget = data.budget;
+    S.parsedRevenue = data.revenue || [];
+    S.deptMapping = data.deptMapping || {};
+    S.orgMapping = data.orgMapping || {};
+    S.expenseFileName = data.expenseFileName || '已保存的导入';
+    S.budgetFileName = data.budgetFileName || '已保存的导入';
+    S.dataOrigin = data.origin || 'saved';
+    document.getElementById('expFileName').textContent = '费用明细 — ' + S.expenseFileName;
+    document.getElementById('expMeta').textContent = S.parsedExpense.length + ' 条 · 来自本地保存';
+    document.getElementById('expenseStatus').classList.add('loaded');
+    document.getElementById('expCheck').classList.remove('hidden');
+    document.getElementById('budFileName').textContent = '预算汇总 — ' + S.budgetFileName;
+    document.getElementById('budMeta').textContent = S.parsedBudget.length + ' 条 · 来自本地保存';
+    document.getElementById('budgetStatus').classList.add('loaded');
+    document.getElementById('budCheck').classList.remove('hidden');
+    document.getElementById('btnAnalyze').disabled = false;
+    runAnalysis({ silent: true });
+    showToast('已恢复上次导入的数据');
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function resetDemo() {
+  try { localStorage.removeItem('bva-import-v1'); } catch (e) {}
+  const box = document.getElementById('importErrors');
+  if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+  fillDemo();
+}
+
+async function handleCsvUpload(input) {
+  if (!input.files || !input.files.length) return;
+  const file = input.files[0];
+  try {
+    const ab = await file.arrayBuffer();
+    const wb = XLSX.read(ab, { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+    const result = ImportValidate.validateImport(rows);
+    const box = document.getElementById('importErrors');
+    if (!result.ok) {
+      box.classList.remove('hidden');
+      box.innerHTML = '<div class="text-sm font-semibold text-red-600 mb-2">导入未写入，共 ' + result.errors.length + ' 个问题</div>'
+        + '<div class="max-h-48 overflow-auto text-xs text-gray-700">'
+        + result.errors.slice(0, 50).map(item => '<div>第 ' + item.line + ' 行 · ' + escHtml(item.field) + '：' + escHtml(item.reason) + '</div>').join('')
+        + (result.errors.length > 50 ? '<div>其余 ' + (result.errors.length - 50) + ' 条未展开</div>' : '')
+        + '</div><div class="text-xs text-gray-400 mt-2">列名：日期、部门、费用类别、金额、类型。可参考 <a class="text-primary" href="sample-import.csv">sample-import.csv</a></div>';
+      showToast('CSV 有 ' + result.errors.length + ' 个问题，分析结果未改变', 'error');
+      input.value = '';
+      return;
+    }
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    const expense = [];
+    const budget = [];
+    result.accepted.forEach(row => {
+      const meta = metaOf(row.type);
+      const base = { year: row.date.year, month: row.date.month, category: meta.category, nature: meta.nature };
+      if (row.kind === '实际') {
+        expense.push(Object.assign({ dept: row.dept, type: row.type, amount: row.amount, budgetDept: row.dept }, base));
+      } else {
+        budget.push(Object.assign({ department: row.dept, expenseType: row.type, budgetAmount: row.amount, forecast: 0 }, base));
+      }
+    });
+    S.parsedExpense = expense;
+    S.parsedBudget = budget;
+    S.parsedRevenue = [];
+    S.dataOrigin = 'csv';
+    S.expenseFileName = file.name;
+    S.budgetFileName = file.name;
+    document.getElementById('expFileName').textContent = '费用明细 — ' + file.name;
+    document.getElementById('expMeta').textContent = expense.length + ' 条实际 · CSV';
+    document.getElementById('expenseStatus').classList.add('loaded');
+    document.getElementById('expCheck').classList.remove('hidden');
+    document.getElementById('budFileName').textContent = '预算汇总 — ' + file.name;
+    document.getElementById('budMeta').textContent = budget.length + ' 条预算 · CSV';
+    document.getElementById('budgetStatus').classList.add('loaded');
+    document.getElementById('budCheck').classList.remove('hidden');
+    showToast('CSV 已导入：' + expense.length + ' 条实际，' + budget.length + ' 条预算');
+    checkReady();
+  } catch (e) {
+    showToast('CSV 读取失败：' + e.message, 'error');
+  }
+  input.value = '';
+}
+
+function assistantConfig() {
+  return {
+    baseUrl: document.getElementById('aiBase').value.trim(),
+    model: document.getElementById('aiModel').value.trim(),
+    apiKey: document.getElementById('aiKey').value.trim(),
+  };
+}
+
+function saveAssistantConfig() {
+  try { localStorage.setItem('bva-assistant-config', JSON.stringify(assistantConfig())); } catch (e) {}
+}
+
+function loadAssistantConfig() {
+  try {
+    const raw = localStorage.getItem('bva-assistant-config');
+    if (!raw) return;
+    const config = JSON.parse(raw);
+    if (config.baseUrl) document.getElementById('aiBase').value = config.baseUrl;
+    if (config.model) document.getElementById('aiModel').value = config.model;
+    if (config.apiKey) document.getElementById('aiKey').value = config.apiKey;
+  } catch (e) {}
+}
+
+function renderAssistantReview(result) {
+  const host = document.getElementById('assistantResult');
+  const badge = status => '<span class="ml-2 text-xs px-2 py-0.5 rounded-full ' + (status === '待核实' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700') + '">' + status + '</span>';
+  if (!result.ok) {
+    host.innerHTML = '<div class="rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-700">' + escHtml(result.error)
+      + '<div class="mt-2"><button type="button" onclick="runAssistant()" class="px-3 py-1.5 rounded-lg bg-white border border-red-200 text-red-700 text-xs font-semibold">重试</button></div></div>';
+    return;
+  }
+  const review = result.review;
+  host.innerHTML = '<div class="text-xs text-gray-400 mb-1">模型解释</div><p class="text-sm text-gray-800">' + escHtml(review.summary.text) + badge(review.summary.status) + '</p>'
+    + review.anomalies.map(item => '<div class="mt-2 text-sm"><span class="font-medium text-gray-800">' + escHtml(item.name || '未命名') + '</span>' + badge(item.status)
+      + '<div class="text-gray-600">' + escHtml(item.evidence || '') + (item.reason ? ' · ' + escHtml(item.reason) : '') + '</div></div>').join('')
+    + review.suggestions.map(item => '<div class="mt-2 text-sm text-gray-700">建议：' + escHtml(item.text) + badge(item.status) + '</div>').join('');
+}
+
+async function runAssistant() {
+  saveAssistantConfig();
+  const host = document.getElementById('assistantResult');
+  if (!S.kpi || S.kpi.totalBudget == null && S.kpi.totalActual == null) {
+    host.innerHTML = '<div class="text-sm text-amber-700">请先加载数据，再生成分析。</div>';
+    return;
+  }
+  const facts = Assistant.buildFacts({ kpi: S.kpi, anomalies: S.anomalies });
+  host.innerHTML = '<div class="text-sm text-gray-500">正在请求分析接口…</div>';
+  const btn = document.getElementById('btnAssistant');
+  btn.disabled = true;
+  try {
+    renderAssistantReview(await Assistant.requestAnalysis(assistantConfig(), facts));
+  } catch (e) {
+    renderAssistantReview({ ok: false, error: '分析没有完成：' + e.message });
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function financeRecords(sheet) {
+  const grid = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+  let headerAt = 0;
+  for (let i = 0; i < Math.min(grid.length, 15); i++) {
+    const line = (grid[i] || []).map(cell => String(cell || '').replace(/\s/g, '')).join('|');
+    if (line.indexOf('借方') >= 0 || line.indexOf('预算数') >= 0 || line.indexOf('预算金额') >= 0) {
+      headerAt = i;
+      break;
+    }
+  }
+  const headers = (grid[headerAt] || []).map(cell => String(cell || '').trim());
+  const rows = [];
+  for (let r = headerAt + 1; r < grid.length; r++) {
+    const obj = {};
+    let any = false;
+    headers.forEach((header, c) => {
+      if (!header) return;
+      obj[header] = grid[r][c];
+      if (String(grid[r][c] == null ? '' : grid[r][c]).trim() !== '') any = true;
+    });
+    if (any) rows.push(obj);
+  }
+  return rows;
+}
+
+function showImportErrors(errors, title) {
+  const box = document.getElementById('importErrors');
+  box.classList.remove('hidden');
+  box.innerHTML = '<div class="text-sm font-semibold text-red-600 mb-2">' + escHtml(title) + '</div>'
+    + '<div class="max-h-48 overflow-auto text-xs text-gray-700">'
+    + errors.slice(0, 50).map(item => '<div>第 ' + item.line + ' 行 · ' + escHtml(item.field) + '：' + escHtml(item.reason) + '</div>').join('')
+    + (errors.length > 50 ? '<div>其余 ' + (errors.length - 50) + ' 条未展开</div>' : '')
+    + '</div>';
+}
+
+async function handleFinanceUpload(input) {
+  if (!input.files || !input.files.length) return;
+  const file = input.files[0];
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const result = FinanceImport.parseFinanceRows(financeRecords(wb.Sheets[wb.SheetNames[0]]));
+    if (!result.ok) {
+      showImportErrors(result.errors, '财务软件导出没有写入，共 ' + result.errors.length + ' 个问题');
+      showToast('没有导入，当前分析结果未改变', 'error');
+      input.value = '';
+      return;
+    }
+    const expense = result.expense.map(row => {
+      const meta = metaOf(row.type);
+      return { year: row.year, month: row.month, dept: row.dept, type: row.type, amount: row.amount, budgetDept: row.dept, category: meta.category, nature: meta.nature };
+    });
+    const budget = result.budget.map(row => {
+      const meta = metaOf(row.type);
+      return { year: row.year, month: row.month, department: row.dept, expenseType: row.type, budgetAmount: row.amount, forecast: 0, category: meta.category, nature: meta.nature };
+    });
+    const keepMate = S.dataOrigin === 'finance';
+    if (expense.length) S.parsedExpense = expense;
+    else if (!keepMate) S.parsedExpense = [];
+    if (budget.length) S.parsedBudget = budget;
+    else if (!keepMate) S.parsedBudget = [];
+    S.parsedRevenue = [];
+    S.dataOrigin = 'finance';
+    S.expenseFileName = file.name;
+    S.budgetFileName = file.name;
+    document.getElementById('expFileName').textContent = '费用明细 — ' + result.source + ' ' + result.kind;
+    document.getElementById('expMeta').textContent = S.parsedExpense.length + ' 条实际 · ' + file.name;
+    document.getElementById('expenseStatus').classList.add('loaded');
+    document.getElementById('expCheck').classList.remove('hidden');
+    document.getElementById('budFileName').textContent = '预算汇总 — ' + (budget.length ? result.source + ' 预算' : '尚未导入预算');
+    document.getElementById('budMeta').textContent = S.parsedBudget.length + ' 条预算 · ' + file.name;
+    document.getElementById('budgetStatus').classList.add('loaded');
+    document.getElementById('budCheck').classList.remove('hidden');
+    const box = document.getElementById('importErrors');
+    if (!S.parsedExpense.length || !S.parsedBudget.length) {
+      box.classList.remove('hidden');
+      box.innerHTML = '<div class="text-sm text-amber-800">已读入' + escHtml(result.source + result.kind) + '。凭证通常只有实际支出，请再导入带「预算数」的预算执行表，两边齐了才会出对比。</div>';
+      showToast('已导入一侧数据，还需要预算和实际都有', 'warning');
+      document.getElementById('btnAnalyze').disabled = true;
+      input.value = '';
+      return;
+    }
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    showToast(result.source + result.kind + '已导入');
+    checkReady();
+  } catch (e) {
+    showToast('财务软件导出读取失败：' + e.message, 'error');
+  }
+  input.value = '';
+}
+
+loadAssistantConfig();
+switchView('import');
+if (!new URLSearchParams(location.search).has('demo')) restoreUserData();
 if (new URLSearchParams(location.search).has('demo')) fillDemo();
 if (new URLSearchParams(location.search).has('report')) {
   try {
@@ -2684,7 +3136,8 @@ if (new URLSearchParams(location.search).has('report')) {
     if (!file) return;
     const fakeInput = { files: [file], value: 'x' };
     Object.defineProperty(fakeInput, 'value', { set() {}, get() { return ''; } });
-    if (id === 'expenseStatus') handleExpenseUpload(fakeInput);
+    if (/\.csv$/i.test(file.name)) handleCsvUpload(fakeInput);
+    else if (id === 'expenseStatus') handleExpenseUpload(fakeInput);
     else handleBudgetUpload(fakeInput);
   });
 });
