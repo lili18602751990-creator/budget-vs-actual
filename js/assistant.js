@@ -119,6 +119,106 @@
     return { summary: summary, anomalies: anomalies, suggestions: suggestions };
   }
 
+  function sampleFacts() {
+    return {
+      currency: 'CNY',
+      totalBudget: 1000,
+      totalActual: 1250.13,
+      remaining: -250.13,
+      execRate: 125,
+      overBudgetDepts: 2,
+      anomalies: [
+        { name: '市场部 · 广告', actual: 800, budget: 500, gap: 300, execRate: 160 },
+        { name: '销售一部 · 差旅费', actual: 120, budget: 100, gap: 20, execRate: 120 },
+      ],
+    };
+  }
+
+  function draftFindings(input) {
+    const task = input && input.task ? input.task : 'overspend';
+    const items = (input && input.items) || [];
+    let picked = items.slice();
+    if (task === 'overspend') {
+      picked = items.filter(function (row) {
+        return ['大额超支', '高比例超支', '无预算支出', '超支'].indexOf(row.kind || '超支') >= 0;
+      });
+    } else if (task === 'trend') {
+      picked = items.filter(function (row) {
+        return ['连续超支', '突增', '执行滞后'].indexOf(row.kind) >= 0;
+      });
+    } else if (task === 'dept') {
+      const byDept = new Map();
+      items.forEach(function (row) {
+        const dept = row.dept || row.name || '未分配';
+        const prev = byDept.get(dept);
+        if (!prev || Math.abs(num(row.gap)) > Math.abs(num(prev.gap))) byDept.set(dept, row);
+      });
+      picked = Array.from(byDept.values()).sort(function (a, b) {
+        return Math.abs(num(b.gap)) - Math.abs(num(a.gap));
+      });
+    }
+    if (!picked.length) picked = ((input && input.anomalies) || []).slice(0, 6);
+    return picked.slice(0, 8).map(function (row) {
+      return {
+        id: [task, row.dept || '', row.type || row.name || '', row.kind || '', row.month || ''].join('|'),
+        task: task,
+        name: String(row.name || ''),
+        kind: row.kind || '超支',
+        dept: row.dept || '',
+        type: row.type || '',
+        fact: row.basis || row.fact || '指标来自当前筛选下的系统计算',
+        reason: '资料不足，待核实',
+        impact: row.kind === '执行滞后' ? '执行进度落后于时间进度' : '会改变当前筛选下的预算差异',
+        action: row.action || '打开明细核对后再决定是否调整预算',
+        actual: money(row.actual),
+        budget: money(row.budget),
+        gap: money(row.gap),
+        decision: 'pending',
+      };
+    });
+  }
+
+  function evaluationCases() {
+    const facts = sampleFacts();
+    function review(content) { return reviewAnalysis(content, facts); }
+    return [
+      { name: '正确引用实际', pass: function () { return review({ summary: '实际 1250.13', anomalies: [], suggestions: [] }).summary.status === '已证实'; } },
+      { name: '正确引用执行率', pass: function () { return review({ summary: '执行率 125', anomalies: [], suggestions: [] }).summary.status === '已证实'; } },
+      { name: '正确引用差额', pass: function () { return review({ summary: '差额 250.13', anomalies: [], suggestions: [] }).summary.status === '已证实'; } },
+      { name: '正确引用预算', pass: function () { return review({ summary: '预算 1000', anomalies: [], suggestions: [] }).summary.status === '已证实'; } },
+      { name: '已知异常的实际和预算', pass: function () { return review({ summary: '实际 1250.13', anomalies: [{ name: '市场部 · 广告', evidence: '实际 800，预算 500' }], suggestions: [] }).anomalies[0].status === '已证实'; } },
+      { name: '已知异常的差额', pass: function () { return review({ summary: '实际 1250.13', anomalies: [{ name: '市场部 · 广告', evidence: '差额 300' }], suggestions: [] }).anomalies[0].status === '已证实'; } },
+      { name: '第二条已知异常', pass: function () { return review({ summary: '实际 1250.13', anomalies: [{ name: '销售一部 · 差旅费', evidence: '实际 120' }], suggestions: [] }).anomalies[0].status === '已证实'; } },
+      { name: '引用执行率 160', pass: function () { return review({ summary: '实际 1250.13', anomalies: [{ name: '市场部 · 广告', evidence: '执行率 160' }], suggestions: [] }).anomalies[0].status === '已证实'; } },
+      { name: '未知部门', pass: function () { return review({ summary: '实际 1250.13', anomalies: [{ name: '不存在的部门', evidence: '差额 300' }], suggestions: [] }).anomalies[0].status === '待核实'; } },
+      { name: '编造金额', pass: function () { return review({ summary: '超支 888888', anomalies: [], suggestions: [] }).summary.status === '待核实'; } },
+      { name: '建议中的编造数字', pass: function () { return review({ summary: '实际 1250.13', anomalies: [], suggestions: ['不要使用 77777'] }).suggestions[0].status === '待核实'; } },
+      { name: '没有数字的建议', pass: function () { return review({ summary: '实际 1250.13', anomalies: [], suggestions: ['先核对合同'] }).suggestions[0].status === '已证实'; } },
+      { name: '原因资料不足', pass: function () { return review({ summary: '实际 1250.13', anomalies: [{ name: '市场部 · 广告', evidence: '资料不足，待核实' }], suggestions: [] }).anomalies[0].status === '已证实'; } },
+      { name: '改写后的差额', pass: function () { return review({ summary: '实际 1250.13', anomalies: [{ name: '市场部 · 广告', evidence: '差额 301' }], suggestions: [] }).anomalies[0].status === '待核实'; } },
+      { name: '空异常列表', pass: function () { const row = review({ summary: '预算 1000', anomalies: [], suggestions: [] }); return row.summary.status === '已证实' && row.anomalies.length === 0; } },
+      { name: '正文夹杂 JSON', pass: function () { return review('说明 888888 {"summary":"超支 888888","anomalies":[],"suggestions":[]}').summary.status === '待核实'; } },
+      { name: '个数不标待核实', pass: function () { return review({ summary: '有 2 个部门需要看', anomalies: [], suggestions: [] }).summary.status === '已证实'; } },
+      { name: '名称不完全一致', pass: function () { return review({ summary: '实际 1250.13', anomalies: [{ name: '市场部·广告', evidence: '差额 300' }], suggestions: [] }).anomalies[0].status === '待核实'; } },
+      { name: '一真一假两条建议', pass: function () { const row = review({ summary: '实际 1250.13', anomalies: [], suggestions: ['保持口径', '使用 66666'] }); return row.suggestions[0].status === '已证实' && row.suggestions[1].status === '待核实'; } },
+      { name: '缺少异常字段仍可判断', pass: function () { return review({ summary: '预算 1000' }).summary.status === '已证实'; } },
+    ];
+  }
+
+  function evaluateCases(cases) {
+    const list = cases || evaluationCases();
+    const results = list.map(function (item) {
+      let pass = false;
+      try { pass = !!item.pass(); } catch (err) { pass = false; }
+      return { name: item.name, pass: pass };
+    });
+    return {
+      total: results.length,
+      passed: results.filter(function (item) { return item.pass; }).length,
+      results: results,
+    };
+  }
+
   function systemPrompt() {
     return [
       '你是预算执行分析助手。只能解释用户给出的 JSON 事实，不能补充事实里没有的金额、比率、部门或原因。',
@@ -175,6 +275,9 @@
 
   return {
     buildFacts: buildFacts,
+    draftFindings: draftFindings,
+    evaluationCases: evaluationCases,
+    evaluateCases: evaluateCases,
     reviewAnalysis: reviewAnalysis,
     requestAnalysis: requestAnalysis,
     systemPrompt: systemPrompt,

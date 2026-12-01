@@ -39,4 +39,31 @@ assert.strictEqual(kpi.remaining, -50);
 assert.strictEqual(kpi.exec, 0);
 assert.strictEqual(M.kpiFromTotals(40, 80).exec, 50);
 
+const kinds = M.classifyAnomalies([
+  { dept: '产品部', type: '内容制作', year: 2026, month: 12, actual: 86000, budget: 0 },
+  { dept: '销售一部', type: '差旅费', year: 2026, month: 1, actual: 200000, budget: 100000 },
+  { dept: '销售一部', type: '差旅费', year: 2026, month: 2, actual: 180000, budget: 100000 },
+  { dept: '销售一部', type: '差旅费', year: 2026, month: 3, actual: 190000, budget: 100000 },
+  { dept: '市场部', type: '办公费', year: 2026, month: 1, actual: 10000, budget: 20000 },
+  { dept: '市场部', type: '办公费', year: 2026, month: 2, actual: 10000, budget: 20000 },
+  { dept: '市场部', type: '办公费', year: 2026, month: 3, actual: 10000, budget: 20000 },
+  { dept: '市场部', type: '办公费', year: 2026, month: 4, actual: 10000, budget: 20000 },
+  { dept: '市场部', type: '办公费', year: 2026, month: 5, actual: 10000, budget: 20000 },
+  { dept: '市场部', type: '办公费', year: 2026, month: 6, actual: 10000, budget: 20000 },
+  { dept: '市场部', type: '办公费', year: 2026, month: 7, actual: 80000, budget: 20000 },
+  { dept: '履约一部', type: '快递费', year: 2026, month: 1, actual: 1000, budget: 20000 },
+  { dept: '履约一部', type: '快递费', year: 2026, month: 2, actual: 1000, budget: 20000 },
+  { dept: '履约一部', type: '快递费', year: 2026, month: 3, actual: 1000, budget: 20000 },
+  { dept: '履约一部', type: '快递费', year: 2026, month: 4, actual: 1000, budget: 20000 },
+  { dept: '履约一部', type: '快递费', year: 2026, month: 5, actual: 1000, budget: 20000 },
+  { dept: '履约一部', type: '快递费', year: 2026, month: 6, actual: 1000, budget: 20000 },
+  { dept: '履约一部', type: '快递费', year: 2026, month: 7, actual: 1000, budget: 20000 },
+  { dept: '履约一部', type: '快递费', year: 2026, month: 8, actual: 1000, budget: 20000 },
+]).map(row => row.kind);
+assert.ok(kinds.indexOf('无预算支出') >= 0);
+assert.ok(kinds.indexOf('大额超支') >= 0);
+assert.ok(kinds.indexOf('连续超支') >= 0);
+assert.ok(kinds.indexOf('突增') >= 0);
+assert.ok(kinds.indexOf('执行滞后') >= 0);
+
 console.log('metrics ok');
