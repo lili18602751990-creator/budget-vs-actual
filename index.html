@@ -138,6 +138,62 @@ tailwind.config = {
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+  .home-hero {
+    background: #fff;
+    border-radius: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 6px 20px rgba(0,0,0,.04);
+    padding: 1.25rem 1.35rem 1.15rem;
+  }
+  .home-kicker {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: #3b82f6;
+  }
+  .home-steps, .home-suite {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .home-step, .home-card {
+    border-radius: 14px;
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    min-width: 0;
+  }
+  .home-step .n, .home-card .tag {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3b82f6;
+  }
+  .home-step strong, .home-card strong {
+    display: block;
+    margin-top: 2px;
+    font-size: 14px;
+    color: #0f172a;
+  }
+  .home-step em, .home-card p {
+    display: block;
+    margin-top: 2px;
+    font-style: normal;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #64748b;
+  }
+  .home-card {
+    display: block;
+    text-decoration: none;
+    background: #fff;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .home-card:hover { border-color: #93c5fd; box-shadow: 0 4px 16px rgba(59,130,246,.08); }
+  .home-card.current { background: #eff6ff; border-color: #bfdbfe; }
+  @media (max-width: 720px) {
+    .home-steps, .home-suite { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body class="min-h-screen">
@@ -166,15 +222,55 @@ tailwind.config = {
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
   <!-- Header -->
-  <header class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
-    <div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">预实对比与报告</h1>
-      <p class="text-sm text-gray-500 mt-1">预算执行分析与经营决策助手：先看差异，再定位异常，最后给出可核对的建议</p>
-    </div>
-    <button onclick="runAnalysis()" id="btnAnalyze" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-blue-600 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+  <header class="home-hero mb-6">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div>
+        <p class="home-kicker">算在本机 · 不上传账本</p>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight mt-1">预实对比与报告</h1>
+        <p class="text-sm text-gray-500 mt-1 max-w-2xl">在一页里对照预算与实际。先看差在哪，再定位异常，最后留下一份能核对的专题报告。</p>
+      </div>
+      <button onclick="runAnalysis()" id="btnAnalyze" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-blue-600 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed shrink-0" disabled>
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
         更新分析
       </button>
+    </div>
+    <ol class="home-steps mt-4">
+      <li class="home-step">
+        <span class="n">01</span>
+        <strong>对得上吗</strong>
+        <em>科目、部门和月份先核对，对不上的先标出来</em>
+      </li>
+      <li class="home-step">
+        <span class="n">02</span>
+        <strong>差在哪</strong>
+        <em>总额、超支、无预算和突增，按当前筛选一次看清</em>
+      </li>
+      <li class="home-step">
+        <span class="n">03</span>
+        <strong>怎么办</strong>
+        <em>建议分成事实、原因和影响，确认后写入报告</em>
+      </li>
+    </ol>
+    <div class="mt-4">
+      <p class="text-xs font-semibold text-gray-400 mb-2">同一套做法做出来的三件软件</p>
+      <div class="home-suite">
+        <div class="home-card current">
+          <span class="tag">正在看</span>
+          <strong>预实对比与报告</strong>
+          <p>对照预算与实际，把超支写成能核对的专题报告。Excel、CSV，以及金蝶、用友导出都能读。</p>
+        </div>
+        <a class="home-card" href="https://lili18602751990-creator.github.io/today-eat/" target="_blank" rel="noopener">
+          <span class="tag">今天吃什么</span>
+          <strong>拆一只饼干，决定这一顿</strong>
+          <p>回答三个问题，找到今天这一顿：一道点得到的菜，配一个电影或书里的用餐场景。</p>
+        </a>
+        <a class="home-card" href="https://lili18602751990-creator.github.io/job-analysis-platform/" target="_blank" rel="noopener">
+          <span class="tag">产品求职分析台</span>
+          <strong>面经、岗位、知识卡，一页筛完</strong>
+          <p>小红书面经、在招岗位和 AI 知识卡都在浏览器里检索，不算到别人的服务器上。</p>
+        </a>
+      </div>
+    </div>
   </header>
 
   <nav class="sticky top-0 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-2 mb-5 border-b border-gray-200" style="background:#f0f4f8">
